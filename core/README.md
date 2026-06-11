@@ -14,7 +14,7 @@ validation, and the normative verification algorithms (spec § 6).
 ## Install
 
 ```sh
-npm install cap-tree-core   # (not yet published — use the workspace path for now)
+npm install cap-tree-core
 ```
 
 ## Usage
