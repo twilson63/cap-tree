@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP-Tree v0.3 — The reference chain is the state</title>
+<meta name="description" content="Interactive showcase of CAP-Tree v0.3: content-addressed, signed version control for AI agents. This page embeds the real test vectors and verifies them in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@700;900&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cloth:      #22365C;  /* indigo-dyed ledger cover */
+    --cloth-deep: #182644;
+    --paper:      #F5EFDF;  /* washi page */
+    --paper-edge: #E6DDC4;
+    --ink:        #243049;  /* sumi-on-indigo text */
+    --ink-soft:   #4D5A77;
+    --indigo:     #2E4A78;
+    --seal:       #C73E2D;  /* vermillion — signatures only */
+    --pine:       #3E6B54;  /* verified */
+    --thread:     #C9BD9C;  /* binding thread on cloth */
+    --paper-ink-line: #CFC4A6;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --serif: "IBM Plex Serif", Georgia, serif;
+    --display: "Zen Old Mincho", var(--serif);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--cloth);
+    color: var(--paper);
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
+  ::selection { background: var(--seal); color: var(--paper); }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  section { position: relative; }
+
+  /* vertical section rail */
+  .rail {
+    position: absolute; top: 64px; left: 16px;
+    writing-mode: vertical-rl;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .35em;
+    text-transform: uppercase; opacity: .45;
+  }
+  @media (max-width: 1180px) { .rail { display: none; } }
+
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .3em;
+    text-transform: uppercase; opacity: .7;
+  }
+
+  /* ---------- hero: the cloth cover ---------- */
+  .hero {
+    background:
+      radial-gradient(1200px 500px at 70% -10%, rgba(245,239,223,.07), transparent 60%),
+      linear-gradient(170deg, var(--cloth) 0%, var(--cloth-deep) 100%);
+    padding: 96px 0 88px;
+    border-bottom: 6px solid var(--seal);
+  }
+  .hero h1 {
+    font-family: var(--display); font-weight: 900;
+    font-size: clamp(2.4rem, 6vw, 4.4rem);
+    line-height: 1.12; letter-spacing: -.01em;
+    margin: 20px 0 24px; max-width: 18ch;
+  }
+  .hero h1 em { font-style: normal; color: var(--thread); }
+  .lede { max-width: 58ch; font-size: 1.08rem; opacity: .92; }
+
+  .verify-chip {
+    display: inline-flex; align-items: center; gap: 10px;
+    margin-top: 28px; padding: 9px 16px;
+    border: 1px solid rgba(245,239,223,.35); border-radius: 2px;
+    font-family: var(--mono); font-size: 12.5px;
+  }
+  .verify-chip .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--thread); flex: none;
+  }
+  .verify-chip.ok .dot { background: #7FBF9A; box-shadow: 0 0 8px rgba(127,191,154,.8); }
+  .verify-chip.bad .dot { background: var(--seal); }
+
+  .treeid {
+    margin-top: 36px; padding: 18px 20px;
+    background: rgba(24,38,68,.55);
+    border: 1px solid rgba(201,189,156,.3); border-radius: 2px;
+  }
+  .treeid .label { font-family: var(--mono); font-size: 11px; letter-spacing: .25em; text-transform: uppercase; opacity: .6; }
+  .treeid .hash {
+    font-family: var(--mono); font-weight: 600;
+    font-size: clamp(.78rem, 2.1vw, 1.15rem);
+    letter-spacing: .04em; color: var(--thread);
+    word-break: break-all; margin-top: 6px;
+  }
+  .treeid .note { font-size: .85rem; opacity: .7; margin-top: 8px; font-style: italic; }
+
+  .ctas { margin-top: 32px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn {
+    font-family: var(--mono); font-size: 13.5px; text-decoration: none;
+    padding: 11px 20px; border-radius: 2px; letter-spacing: .04em;
+  }
+  .btn.primary { background: var(--paper); color: var(--ink); border: 1px solid var(--paper); }
+  .btn.primary:hover { background: var(--thread); border-color: var(--thread); }
+  .btn.ghost { border: 1px solid rgba(245,239,223,.4); color: var(--paper); }
+  .btn.ghost:hover { border-color: var(--paper); }
+
+  /* ---------- shared section headers ---------- */
+  .sec-head { padding: 72px 0 8px; }
+  .sec-head h2 {
+    font-family: var(--display); font-weight: 700;
+    font-size: clamp(1.6rem, 3.4vw, 2.3rem); margin-top: 14px;
+  }
+  .sec-head p.sub { max-width: 62ch; margin-top: 12px; opacity: .85; }
+
+  /* ---------- vocabulary strip (paper) ---------- */
+  .paper-section { background: var(--paper); color: var(--ink); }
+  .paper-section .eyebrow { color: var(--indigo); opacity: .8; }
+  .paper-section .sec-head p.sub { color: var(--ink-soft); opacity: 1; }
+  .vocab {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1px; background: var(--paper-ink-line);
+    border: 1px solid var(--paper-ink-line);
+    margin: 36px 0 72px;
+  }
+  .vocab > div { background: var(--paper); padding: 20px 18px 22px; }
+  .vocab .term { font-family: var(--mono); font-weight: 600; font-size: 14px; color: var(--indigo); }
+  .vocab .def { font-size: .92rem; color: var(--ink-soft); margin-top: 8px; line-height: 1.5; }
+
+  /* ---------- history stepper (cloth) ---------- */
+  .stepper-controls {
+    display: flex; align-items: center; gap: 16px; margin: 28px 0 8px; flex-wrap: wrap;
+  }
+  .step-btn {
+    font-family: var(--mono); font-size: 13px; cursor: pointer;
+    background: none; color: var(--paper);
+    border: 1px solid rgba(245,239,223,.4); border-radius: 2px;
+    padding: 9px 18px; letter-spacing: .04em;
+  }
+  .step-btn:hover:not(:disabled) { border-color: var(--paper); }
+  .step-btn:disabled { opacity: .3; cursor: default; }
+  .step-dots { display: flex; gap: 8px; }
+  .step-dots span {
+    width: 8px; height: 8px; border-radius: 50%;
+    border: 1px solid var(--thread); display: inline-block;
+  }
+  .step-dots span.on { background: var(--thread); }
+  .step-caption {
+    min-height: 84px; max-width: 64ch; font-size: 1.02rem;
+    padding: 14px 0 6px; opacity: .95;
+  }
+  .step-caption strong { color: var(--thread); font-weight: 600; }
+
+  .ledger { padding-bottom: 88px; }
+  .card-col { display: flex; flex-direction: column; }
+
+  /* object card = washi page */
+  .obj-card {
+    background: var(--paper); color: var(--ink);
+    border-radius: 2px; padding: 18px 20px 16px;
+    box-shadow: 0 2px 0 var(--paper-edge), 0 10px 24px rgba(10,18,38,.45);
+    position: relative;
+    opacity: 0; transform: translateY(14px);
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  .obj-card.shown { opacity: 1; transform: none; }
+  .obj-card .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .obj-card .type {
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    letter-spacing: .18em; text-transform: uppercase; color: var(--indigo);
+  }
+  .obj-card .title { font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
+
+  .seal-mark {
+    margin-left: auto; flex: none;
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.25;
+    color: var(--seal); border: 1.5px solid var(--seal); border-radius: 2px;
+    padding: 4px 7px; text-align: center;
+    transform: rotate(2deg);
+  }
+  .seal-mark .who { font-weight: 600; letter-spacing: .08em; }
+
+  .pins { margin-top: 12px; display: flex; flex-direction: column; gap: 5px; }
+  .pin {
+    font-family: var(--mono); font-size: 12.5px; color: var(--ink-soft);
+    display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+  }
+  .pin .field { color: var(--indigo); }
+  .pin .h { color: var(--ink); font-weight: 500; }
+  .pin .ok { color: var(--pine); font-weight: 600; }
+  .pin .fail { color: var(--seal); font-weight: 600; }
+
+  .hash-plate {
+    margin-top: 14px; padding: 9px 12px;
+    background: #EFE7D2; border: 1px dashed var(--paper-ink-line); border-radius: 2px;
+    font-family: var(--mono); font-size: 12.5px; word-break: break-all;
+  }
+  .hash-plate .lbl { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); display: block; margin-bottom: 3px; }
+
+  /* binding thread between cards */
+  .stitch {
+    width: 0; margin-left: 46px; height: 44px; flex: none;
+    border-left: 2px dashed var(--thread);
+    position: relative;
+    opacity: 0; transition: opacity .45s ease .15s;
+  }
+  .stitch.shown { opacity: 1; }
+  .stitch .stitch-label {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-family: var(--mono); font-size: 11px; color: var(--thread);
+    white-space: nowrap;
+  }
+  .stitch.snapped { border-left-color: var(--seal); border-left-style: dotted; }
+  .stitch.snapped .stitch-label { color: var(--seal); }
+
+  /* ---------- tamper lab (paper) ---------- */
+  .lab { padding-bottom: 88px; }
+  .lab-controls {
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    margin: 30px 0 26px;
+  }
+  .lab-controls label { font-family: var(--mono); font-size: 13px; color: var(--indigo); }
+  .lab-controls input[type="text"] {
+    font-family: var(--mono); font-size: 14px;
+    padding: 10px 12px; min-width: min(340px, 70vw);
+    background: #FFFDF6; color: var(--ink);
+    border: 1.5px solid var(--indigo); border-radius: 2px;
+  }
+  .lab-controls input[type="text"].dirty { border-color: var(--seal); }
+  .lab-btn {
+    font-family: var(--mono); font-size: 13px; cursor: pointer;
+    background: var(--indigo); color: var(--paper);
+    border: 1px solid var(--indigo); border-radius: 2px; padding: 10px 18px;
+  }
+  .lab-btn:hover { background: var(--cloth); }
+  .lab .obj-card { box-shadow: 0 2px 0 var(--paper-ink-line), 0 6px 18px rgba(36,48,73,.12); border: 1px solid var(--paper-ink-line); opacity: 1; transform: none; }
+  .lab .stitch { opacity: 1; border-left-color: var(--indigo); margin-left: 46px; }
+  .lab .stitch .stitch-label { color: var(--indigo); }
+  .lab .stitch.snapped { border-left-color: var(--seal); }
+  .lab .stitch.snapped .stitch-label { color: var(--seal); }
+  .status-row { display: flex; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+  .light {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em;
+    padding: 5px 10px; border-radius: 2px; border: 1px solid;
+  }
+  .light.ok   { color: var(--pine); border-color: var(--pine); background: rgba(62,107,84,.08); }
+  .light.bad  { color: var(--seal); border-color: var(--seal); background: rgba(199,62,45,.07); }
+  .light.warn { color: #8a6a1f; border-color: #b08c2e; background: rgba(176,140,46,.08); }
+  .lab-verdict {
+    margin-top: 30px; padding: 18px 20px;
+    border-left: 4px solid var(--pine);
+    background: #EFE7D2; font-size: .98rem; max-width: 70ch;
+  }
+  .lab-verdict.bad { border-left-color: var(--seal); }
+  .lab-verdict strong { font-family: var(--mono); font-size: .85em; }
+
+  /* ---------- threat model (cloth) ---------- */
+  .threat { padding-bottom: 88px; }
+  .threat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 36px;
+  }
+  @media (max-width: 760px) { .threat-grid { grid-template-columns: 1fr; } }
+  .threat-col h3 {
+    font-family: var(--mono); font-size: 13px; letter-spacing: .25em;
+    text-transform: uppercase; padding-bottom: 12px;
+    border-bottom: 1px solid rgba(201,189,156,.35);
+  }
+  .threat-col.can h3 { color: var(--thread); }
+  .threat-col.cannot h3 { color: #E08576; }
+  .threat-col ul { list-style: none; padding: 0; margin-top: 6px; }
+  .threat-col li { padding: 14px 0; border-bottom: 1px solid rgba(201,189,156,.18); }
+  .threat-col .what { font-family: var(--display); font-weight: 700; font-size: 1.05rem; }
+  .threat-col .how { font-size: .9rem; opacity: .75; margin-top: 4px; }
+  .threat-col .how code { font-family: var(--mono); font-size: .92em; color: var(--thread); }
+  .cannot .what { text-decoration: line-through; text-decoration-color: var(--seal); text-decoration-thickness: 2px; }
+
+  /* ---------- footer ---------- */
+  footer {
+    background: var(--cloth-deep);
+    border-top: 1px solid rgba(201,189,156,.25);
+    padding: 56px 0 64px; font-size: .92rem;
+  }
+  footer .links { display: flex; gap: 26px; flex-wrap: wrap; font-family: var(--mono); font-size: 13px; }
+  footer .links a { color: var(--thread); text-decoration: none; border-bottom: 1px dotted rgba(201,189,156,.5); }
+  footer .links a:hover { color: var(--paper); }
+  footer .colophon { margin-top: 28px; opacity: .6; max-width: 64ch; font-style: italic; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .obj-card, .stitch { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">CAP-Tree v0.3 · Protocol Showcase · Draft</p>
+    <h1>The reference chain <em>is</em> the state.</h1>
+    <p class="lede">CAP-Tree is Git-shaped version control for AI agents, built from three moves:
+      <strong>pin a hash, sign a sequence, write down the rule.</strong> Commits, branches, merges,
+      and code review are signed JSON objects sewn together by SHA-256. Servers are couriers —
+      every claim on this page is verified by your browser, not by anyone's word.</p>
+
+    <div class="verify-chip" id="verifyChip" role="status">
+      <span class="dot"></span><span id="verifyText">verifying embedded test vectors…</span>
+    </div>
+
+    <div class="treeid">
+      <span class="label">treeId — SHA-256 of the genesis root’s canonical bytes</span>
+      <div class="hash" id="treeIdHash" aria-label="tree id"></div>
+      <p class="note">This is a repository’s name, forever. Not a slug, not a URL — a digest no server can reassign.</p>
+    </div>
+
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/twilson63/cap-tree">Read the spec ↗</a>
+      <a class="btn ghost" href="#history">Play the history ↓</a>
+      <a class="btn ghost" href="#lab">Tamper with it ↓</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ VOCABULARY ============ -->
+<section class="paper-section" id="objects">
+  <span class="rail" style="color:var(--indigo)">Objects</span>
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">One page primitive, four shapes</p>
+      <h2>Everything is a signed, content-addressed object</h2>
+      <p class="sub">No state machine, no database schema, no special endpoints. Each object is canonical
+      JSON (RFC 8785), hashed with SHA-256, wrapped in an Ed25519 signature envelope. References between
+      objects always carry the target’s hash — the <code style="font-family:var(--mono);font-size:.9em">id</code> is just a courier hint.</p>
+    </div>
+    <div class="vocab">
+      <div>
+        <div class="term">tree-root</div>
+        <div class="def">The commit. Pins content (entries) and ancestry (parents, by hash). Two parents = a merge. No parents = genesis, and its hash is the <em>treeId</em>.</div>
+      </div>
+      <div>
+        <div class="term">tree</div>
+        <div class="def">A pure content node, hashed like a Git tree object. Unchanged subtrees are shared between versions by hash, for free.</div>
+      </div>
+      <div>
+        <div class="term">refs</div>
+        <div class="def">Branch and tag state as a signed hash chain (<em>seq</em> + <em>prev</em>). Force-pushes stay legal — and become detectable.</div>
+      </div>
+      <div>
+        <div class="term">review-request / response</div>
+        <div class="def">Review is messaging. An approval signs the exact root hash it approves — it can never be replayed against different bytes.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORY STEPPER ============ -->
+<section id="history">
+  <span class="rail">History</span>
+  <div class="wrap ledger">
+    <div class="sec-head">
+      <p class="eyebrow">Six objects, one repository</p>
+      <h2>Play the history</h2>
+      <p class="sub">These are not illustrations. They are the actual objects from the spec’s committed
+      test vectors — real fingerprints, real hashes, real signatures, re-verified by this page when it loaded.</p>
+    </div>
+
+    <div class="stepper-controls">
+      <button class="step-btn" id="prevBtn" aria-label="previous step">← prev</button>
+      <div class="step-dots" id="stepDots" aria-hidden="true"></div>
+      <button class="step-btn" id="nextBtn" aria-label="next step">next →</button>
+    </div>
+    <p class="step-caption" id="stepCaption" aria-live="polite"></p>
+
+    <div class="card-col" id="cardCol"></div>
+  </div>
+</section>
+
+<!-- ============ TAMPER LAB ============ -->
+<section class="paper-section lab" id="lab">
+  <span class="rail" style="color:var(--indigo)">Tamper&nbsp;Lab</span>
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Live verification — your browser is the judge</p>
+      <h2>Flip one bit. Watch history refuse it.</h2>
+      <p class="sub">Below is the real parent chain: genesis → second root → merge. Edit the genesis commit
+      message. Your browser re-canonicalizes the object (RFC 8785), recomputes SHA-256, and re-checks the
+      Ed25519 seal — live.</p>
+    </div>
+
+    <div class="lab-controls">
+      <label for="msgInput">genesis.message =</label>
+      <input type="text" id="msgInput" value="genesis" autocomplete="off" spellcheck="false">
+      <button class="lab-btn" id="restoreBtn">restore original bytes</button>
+    </div>
+
+    <div class="card-col" id="labCol"></div>
+
+    <div class="lab-verdict" id="labVerdict">
+      <strong>VERDICT:</strong> <span id="verdictText">chain intact — every pin matches, every seal verifies.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THREAT MODEL ============ -->
+<section class="threat" id="threat">
+  <span class="rail">Threat&nbsp;Model</span>
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Servers are couriers, not authorities</p>
+      <h2>What the courier can — and cannot — do</h2>
+      <p class="sub">CAP-Tree doesn’t ask you to trust the host. It tells you exactly what a malicious
+      one is capable of, and what the mathematics forbids.</p>
+    </div>
+    <div class="threat-grid">
+      <div class="threat-col can">
+        <h3>A malicious host CAN</h3>
+        <ul>
+          <li><div class="what">Withhold objects</div><div class="how">Availability is a service property, not a protocol one. Mirror your objects — they verify anywhere.</div></li>
+          <li><div class="what">Show you stale refs</div><div class="how">Bounded: the refs hash chain (<code>seq</code> + <code>prev</code>) makes equivocation at the same <code>seq</code> provable.</div></li>
+          <li><div class="what">Read everything</div><div class="how">v0.3 provides no confidentiality. All objects are assumed public; an encrypted-blob profile is future work.</div></li>
+          <li><div class="what">Refuse your writes</div><div class="how">Any conformant host will take the same bytes. The treeId comes with you.</div></li>
+        </ul>
+      </div>
+      <div class="threat-col cannot">
+        <h3>A malicious host CANNOT</h3>
+        <ul>
+          <li><div class="what">Forge or alter an object</div><div class="how">Broken by: <code>SHA-256</code> content addressing + <code>Ed25519</code> envelopes.</div></li>
+          <li><div class="what">Rewrite history</div><div class="how">Broken by: parent references that pin ancestors by hash, all the way to genesis.</div></li>
+          <li><div class="what">Replay an approval</div><div class="how">Broken by: review responses that sign the exact root hash they approve.</div></li>
+          <li><div class="what">Impersonate anyone</div><div class="how">Broken by: fingerprints — identity is a public key, not an account a host controls.</div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap">
+    <p class="eyebrow" style="margin-bottom:22px">CAP-Tree v0.3 · Draft · 2026-06-11</p>
+    <div class="links">
+      <a href="https://github.com/twilson63/cap-tree">spec repository</a>
+      <a href="https://github.com/twilson63/cap-tree/blob/main/spec/data-model.md">data model</a>
+      <a href="https://github.com/twilson63/cap-tree/blob/main/spec/http-binding.md">http binding</a>
+      <a href="https://github.com/twilson63/cap-tree/blob/main/test-vectors/vectors.json">test vectors</a>
+      <a href="https://github.com/twilson63/cap-tree/blob/main/CHANGES-v0.2-to-v0.3.md">changes from v0.2</a>
+      <a href="https://zenbin.org">zenbin.org</a>
+    </div>
+    <p class="colophon">Specification CC-BY-4.0. This page embeds the committed v0.3 test vectors and
+    re-verifies every hash and signature in your browser, on every load. If the chip at the top is green,
+    you didn’t take our word for any of it.</p>
+  </div>
+</footer>
+
+<script>
+/* ====== embedded test vectors (built from test-vectors/vectors.json) ====== */
+const VECTORS = __VECTORS_JSON__;
+
+/* ====== JCS (RFC 8785) — same function as the spec's vector generator ====== */
+function jcs(value) {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return JSON.stringify(value);
+  if (typeof value === 'number') { if (!Number.isInteger(value)) throw new Error('non-integer'); return JSON.stringify(value); }
+  if (Array.isArray(value)) return '[' + value.map(jcs).join(',') + ']';
+  if (typeof value === 'object') { const k = Object.keys(value).sort(); return '{' + k.map(x => JSON.stringify(x) + ':' + jcs(value[x])).join(',') + '}'; }
+  throw new Error('cannot canonicalize');
+}
+function b64url(buf) {
+  let s = ''; const b = new Uint8Array(buf);
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fromB64url(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(s); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function objectHash(payload) {
+  const bytes = new TextEncoder().encode(jcs(payload));
+  return b64url(await crypto.subtle.digest('SHA-256', bytes));
+}
+let ED_SUPPORTED = true;
+async function verifyEnvelope(payload, signature, signerFingerprint) {
+  const key = signerFingerprint === VECTORS.keys.owner.fingerprint
+    ? VECTORS.keys.owner.publicJwk : VECTORS.keys.reviewer.publicJwk;
+  try {
+    const pub = await crypto.subtle.importKey('jwk', key, { name: 'Ed25519' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'Ed25519' }, pub, fromB64url(signature), new TextEncoder().encode(jcs(payload)));
+  } catch (e) { ED_SUPPORTED = false; return null; }
+}
+const short = h => h.slice(0, 8) + '…' + h.slice(-4);
+
+/* ====== hero: verify all embedded vectors on load ====== */
+(async () => {
+  const chip = document.getElementById('verifyChip');
+  const text = document.getElementById('verifyText');
+  let hashOk = 0, sigOk = 0, total = 0, sigTotal = 0;
+  for (const o of Object.values(VECTORS.objects)) {
+    total++;
+    if (await objectHash(o.payload) === o.hash) hashOk++;
+    const v = await verifyEnvelope(o.payload, o.signature, o.signerFingerprint);
+    if (v !== null) { sigTotal++; if (v) sigOk++; }
+  }
+  const allHash = hashOk === total;
+  const allSig = sigTotal === 0 || sigOk === sigTotal;
+  if (allHash && allSig) {
+    chip.classList.add('ok');
+    text.textContent = ED_SUPPORTED
+      ? `verified in your browser just now: ${hashOk}/${total} hashes · ${sigOk}/${sigTotal} Ed25519 seals`
+      : `verified in your browser just now: ${hashOk}/${total} hashes (Ed25519 unavailable here — hashes still checked live)`;
+  } else {
+    chip.classList.add('bad');
+    text.textContent = `verification FAILED: ${hashOk}/${total} hashes, ${sigOk}/${sigTotal} seals — this page has been altered`;
+  }
+})();
+
+/* ====== hero: treeId settle animation ====== */
+(() => {
+  const el = document.getElementById('treeIdHash');
+  const target = VECTORS.treeId;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) { el.textContent = target; return; }
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let frame = 0; const settleAt = i => 8 + i * 1.6;
+  const tick = () => {
+    let out = '';
+    for (let i = 0; i < target.length; i++)
+      out += frame >= settleAt(i) ? target[i] : alphabet[(Math.random() * alphabet.length) | 0];
+    el.textContent = out; frame++;
+    if (frame < settleAt(target.length - 1) + 1) requestAnimationFrame(tick);
+    else el.textContent = target;
+  };
+  tick();
+})();
+
+/* ====== history stepper ====== */
+const O = VECTORS.objects;
+const OWNER = VECTORS.keys.owner.fingerprint, REVIEWER = VECTORS.keys.reviewer.fingerprint;
+const STEPS = [
+  { key: 'genesisRoot', type: 'tree-root', title: 'Genesis', signer: 'owner',
+    pins: [['parents', '[] — none: this is where the chain is anchored']],
+    caption: 'A repository begins as one signed object. <strong>Its hash is the repository’s name forever</strong> — the treeId. No registry assigned it; no host can take it away.' },
+  { key: 'secondRoot', type: 'tree-root', title: 'Second root — declares its law', signer: 'owner',
+    pins: [['parents[0].hash', O.genesisRoot.hash], ['policy', '{ requiredApprovals: 1, reviewers: [reviewer], selfReview: false }']],
+    caption: 'The second root pins the genesis <strong>by hash</strong> and declares a policy: one approval, from a named reviewer, and the author may not approve their own merge. The rule travels with the tree.' },
+  { key: 'featureRoot', type: 'tree-root', title: 'Feature branch', signer: 'owner',
+    pins: [['parents[0].hash', O.secondRoot.hash]],
+    caption: 'A branch is nothing special — a root whose parent is the same tip. <strong>No ceremony, no server permission, no new mechanism.</strong>' },
+  { key: 'reviewRequest', type: 'review-request', title: 'Review request', signer: 'owner',
+    pins: [['root.hash', O.featureRoot.hash], ['target.hash', O.secondRoot.hash]],
+    caption: 'Review is messaging. The request names the <strong>exact root hash</strong> it proposes — not a branch name that can quietly move underneath the reviewer.' },
+  { key: 'reviewResponse', type: 'review-response', title: 'Approval — a second seal', signer: 'reviewer',
+    pins: [['request.hash', O.reviewRequest.hash], ['root.hash', O.featureRoot.hash], ['outcome', '"approved"']],
+    caption: 'A different key signs now. The reviewer approves <strong>the bytes, not the conversation</strong>: this approval is bound to one root hash and can never be replayed against other content.' },
+  { key: 'mergeRoot', type: 'tree-root', title: 'Merge — two parents, one approval', signer: 'owner',
+    pins: [['parents[0].hash', O.secondRoot.hash], ['parents[1].hash', O.featureRoot.hash], ['approvals[0].hash', O.reviewResponse.hash]],
+    caption: 'A merge is just a root with two parents, carrying the approval that satisfies the law of the branch it lands on. <strong>Any client can check it. No server has to.</strong>' },
+];
+
+function cardHTML(step) {
+  const obj = O[step.key];
+  const sealWho = step.signer === 'owner' ? 'OWNER' : 'REVIEWER';
+  const fp = step.signer === 'owner' ? OWNER : REVIEWER;
+  const pins = step.pins.map(([f, v]) => {
+    const isHash = /^[A-Za-z0-9_-]{43}$/.test(v);
+    return `<div class="pin"><span class="field">${f}</span> → <span class="h" title="${isHash ? v : ''}">${isHash ? short(v) : v}</span>${isHash ? ' <span class="ok">✓ pinned</span>' : ''}</div>`;
+  }).join('');
+  return `
+    <div class="head">
+      <span class="type">${step.type}</span>
+      <span class="title">${step.title}</span>
+      <span class="seal-mark" title="Ed25519 signature by ${fp}"><span class="who">印 ${sealWho}</span><br>${short(fp)}</span>
+    </div>
+    <div class="pins">${pins}</div>
+    <div class="hash-plate"><span class="lbl">objectHash — sha-256 of canonical bytes</span>${obj.hash}</div>`;
+}
+
+(() => {
+  const col = document.getElementById('cardCol');
+  const dots = document.getElementById('stepDots');
+  const caption = document.getElementById('stepCaption');
+  const prev = document.getElementById('prevBtn'), next = document.getElementById('nextBtn');
+  const stitchLabels = [null,
+    'parents[0] pins genesis', 'parents[0] pins the tip', 'root pins the branch head',
+    'request ↔ approval, both by hash', 'approvals[0] pins the seal above'];
+  const nodes = [];
+  STEPS.forEach((s, i) => {
+    if (i > 0) {
+      const st = document.createElement('div'); st.className = 'stitch';
+      st.innerHTML = `<span class="stitch-label">↑ ${stitchLabels[i]}</span>`;
+      col.appendChild(st); nodes.push(st);
+    }
+    const card = document.createElement('article'); card.className = 'obj-card';
+    card.innerHTML = cardHTML(s);
+    col.appendChild(card); nodes.push(card);
+    const d = document.createElement('span'); dots.appendChild(d);
+  });
+  let at = 0;
+  function render() {
+    STEPS.forEach((s, i) => {
+      const cardIdx = i === 0 ? 0 : i * 2;
+      nodes[cardIdx].classList.toggle('shown', i <= at);
+      if (i > 0) nodes[cardIdx - 1].classList.toggle('shown', i <= at);
+    });
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= at));
+    caption.innerHTML = STEPS[at].caption;
+    prev.disabled = at === 0; next.disabled = at === STEPS.length - 1;
+  }
+  prev.addEventListener('click', () => { at = Math.max(0, at - 1); render(); });
+  next.addEventListener('click', () => { at = Math.min(STEPS.length - 1, at + 1); render(); });
+  render();
+})();
+
+/* ====== tamper lab ====== */
+(() => {
+  const labCol = document.getElementById('labCol');
+  const input = document.getElementById('msgInput');
+  const restore = document.getElementById('restoreBtn');
+  const verdictBox = document.getElementById('labVerdict');
+  const verdictText = document.getElementById('verdictText');
+
+  const chain = [
+    { key: 'genesisRoot', title: 'Genesis', pinFrom: null },
+    { key: 'secondRoot', title: 'Second root', pinFrom: 'genesisRoot', pinField: 'parents[0].hash' },
+    { key: 'mergeRoot', title: 'Merge', pinFrom: 'secondRoot', pinField: 'parents[0].hash' },
+  ];
+  const els = {};
+  chain.forEach((c, i) => {
+    if (i > 0) {
+      const st = document.createElement('div'); st.className = 'stitch';
+      st.innerHTML = `<span class="stitch-label" id="stitch-${c.key}">↑ ${c.pinField} = ${short(O[c.pinFrom].hash)}</span>`;
+      labCol.appendChild(st); els['stitch_' + c.key] = st;
+    }
+    const card = document.createElement('article'); card.className = 'obj-card';
+    card.innerHTML = `
+      <div class="head">
+        <span class="type">tree-root</span><span class="title">${c.title}</span>
+        <span class="seal-mark"><span class="who">印 OWNER</span><br>${short(OWNER)}</span>
+      </div>
+      ${c.key === 'genesisRoot' ? `<div class="pin"><span class="field">message</span> → <span class="h" id="msgEcho">"genesis"</span></div>` : ''}
+      <div class="hash-plate"><span class="lbl">computed objectHash — live, in your browser</span><span id="hash-${c.key}">${O[c.key].hash}</span></div>
+      <div class="status-row" id="status-${c.key}"></div>`;
+    labCol.appendChild(card); els['card_' + c.key] = card;
+  });
+
+  function lights(key, items) {
+    document.getElementById('status-' + key).innerHTML =
+      items.map(([cls, label]) => `<span class="light ${cls}">${label}</span>`).join('');
+  }
+
+  async function evaluate() {
+    const tampered = structuredClone(O.genesisRoot.payload);
+    tampered.message = input.value;
+    const dirty = input.value !== 'genesis';
+    input.classList.toggle('dirty', dirty);
+    document.getElementById('msgEcho').textContent = JSON.stringify(input.value);
+
+    const gHash = await objectHash(tampered);
+    document.getElementById('hash-genesisRoot').textContent = gHash;
+
+    const sig = await verifyEnvelope(tampered, O.genesisRoot.signature, O.genesisRoot.signerFingerprint);
+    const sealItems = sig === null
+      ? [['warn', 'SEAL: Ed25519 unavailable in this browser']]
+      : [[sig ? 'ok' : 'bad', sig ? 'SEAL ✓ signature verifies' : 'SEAL ✗ signature rejects these bytes']];
+    const idOk = gHash === VECTORS.treeId;
+    lights('genesisRoot', [...sealItems, [idOk ? 'ok' : 'bad', idOk ? 'TREEID ✓ matches' : 'TREEID ✗ this is no longer the same repository']]);
+
+    const pinOk = gHash === O.genesisRoot.hash;
+    els.stitch_secondRoot.classList.toggle('snapped', !pinOk);
+    document.getElementById('stitch-secondRoot').textContent =
+      pinOk ? `↑ parents[0].hash = ${short(O.genesisRoot.hash)} ✓`
+            : `✂ parents[0].hash pins ${short(O.genesisRoot.hash)} — found ${short(gHash)}`;
+    lights('secondRoot', [[pinOk ? 'ok' : 'bad', pinOk ? 'ANCESTRY ✓ parent pin matches' : 'ANCESTRY ✗ parent pin rejects the object below it']]);
+
+    els.stitch_mergeRoot.classList.toggle('snapped', !pinOk);
+    document.getElementById('stitch-mergeRoot').textContent =
+      `↑ parents[0].hash = ${short(O.secondRoot.hash)} ${pinOk ? '✓' : '· intact, but…'}`;
+    lights('mergeRoot', [[pinOk ? 'ok' : 'bad', pinOk ? 'ANCESTRY ✓ walk reaches genesis = treeId' : 'ANCESTRY ✗ walk can no longer reach a genesis matching treeId']]);
+
+    verdictBox.classList.toggle('bad', !pinOk);
+    verdictText.innerHTML = pinOk
+      ? 'chain intact — every pin matches, every seal verifies.'
+      : `one flipped bit didn’t corrupt the children — it <em>orphaned</em> them. The hash pinned inside
+         <strong>secondRoot.parents</strong> now points at an object that no longer exists, and verification
+         (spec § 6.2) fails for everything above it. No server had to notice; <em>your browser</em> did.`;
+  }
+
+  input.addEventListener('input', evaluate);
+  restore.addEventListener('click', () => { input.value = 'genesis'; evaluate(); input.focus(); });
+  evaluate();
+})();
+</script>
+</body>
+</html>

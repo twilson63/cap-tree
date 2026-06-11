@@ -14,6 +14,7 @@ Any system that can store and retrieve immutable byte strings can host it.
 | [`spec/http-binding.md`](spec/http-binding.md) | One concrete transport: signed HTTP host API, discovery, conformance |
 | [`CHANGES-v0.2-to-v0.3.md`](CHANGES-v0.2-to-v0.3.md) | What changed from v0.2 and why |
 | [`test-vectors/`](test-vectors/) | Machine-readable vectors: keys, fingerprints, canonical bytes, hashes, signatures |
+| [Interactive showcase](https://zenbin.org/p/cap-tree-v0-3-showcase) | The spec, explained live — embeds the real test vectors and re-verifies every hash and Ed25519 signature in your browser (source in [`showcase/`](showcase/)) |
 
 **Status: v0.3 Draft.** Breaking revision of
 [CAP-Tree v0.2](https://zenbin.org/p/cap-tree-v0.2).
