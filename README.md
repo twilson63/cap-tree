@@ -50,8 +50,9 @@ zenbin.org.
 
 | Project | Role | Status |
 |---------|------|--------|
-| [zen-vcs](https://github.com/twilson63/zen-vcs) | CLI client | v0.2-era; v0.3 migration planned |
-| [ZenBin](https://github.com/twilson63/ZenBin) | Host | v0.2-era; v0.3 migration planned |
+| [`core/`](core/) (cap-tree-core) | Reference library — canonicalization, envelopes, § 6 verification | v0.3, vector-pinned in CI |
+| [zen-vcs](https://github.com/twilson63/zen-vcs) | CLI client | v0.2-era; v0.3 rebuild on cap-tree-core planned |
+| [ZenBin](https://github.com/twilson63/ZenBin) | Host | v0.2-era; v0.3 binding endpoints planned |
 
 ## Test vectors
 

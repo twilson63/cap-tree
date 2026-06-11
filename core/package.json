@@ -1,0 +1,26 @@
+{
+  "name": "cap-tree-core",
+  "version": "0.3.0",
+  "description": "Reference implementation of the CAP-Tree v0.3 data model: JCS canonicalization, content addressing, Ed25519 envelopes, and the normative verification algorithms (spec § 6).",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "https://github.com/twilson63/cap-tree", "directory": "core" },
+  "keywords": ["cap-tree", "content-addressed", "ed25519", "merkle", "vcs", "agents"],
+  "author": "Tom Wilson",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  }
+}
